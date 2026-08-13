@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Poké Baseball ⚾</title>
+<style>
+html,body{margin:0;background:#101522;color:white;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+body{min-height:100vh;display:flex;justify-content:center}
+#app{width:min(900px,100%);padding:12px;box-sizing:border-box}
+h1{text-align:center;margin:4px 0 10px;font-size:30px}
+.hud{display:flex;justify-content:space-around;background:#1c2638;border-radius:16px;padding:11px;margin-bottom:10px;font-weight:800}
+#arena{position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(#7fcf65 0 70%,#d5bd82 70%);height:min(54vw,420px);min-height:300px;box-shadow:0 12px 30px #0008}
+.line{position:absolute;height:4px;background:#f4f4d0;transform-origin:left center;opacity:.8}
+.l1{width:43%;left:50%;top:82%;transform:rotate(-140deg)}.l2{width:43%;left:50%;top:82%;transform:rotate(-40deg)}
+#pitcher{position:absolute;right:11%;top:25%;font-size:75px;text-align:center}
+#pitcherName{font-size:15px;font-weight:900}
+#batter{position:absolute;left:9%;bottom:12%;font-size:75px}
+#ball{position:absolute;right:23%;top:55%;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 2px 8px #0008}
+#bat{position:absolute;left:19%;bottom:28%;width:85px;height:10px;background:#8b5a2b;border-radius:8px;transform:rotate(-45deg);transform-origin:right center}
+#flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:1000;text-shadow:0 4px 10px #000;opacity:0;pointer-events:none}
+#question{text-align:center;font-size:19px;font-weight:900;margin:10px 0 8px}
+#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button{border:0;border-radius:15px;padding:15px 6px;color:white;font-size:17px;font-weight:900;box-shadow:0 5px 0 #0006;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #0006}
+.type{background:#334155}.super{outline:3px solid white}
+#msg{text-align:center;min-height:27px;margin:10px 0;font-size:19px;font-weight:900}
+#start{display:block;margin:12px auto;background:#e53935;padding:14px 28px}
+.small{text-align:center;opacity:.65;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>⚾ Poké Baseball</h1>
+<div class="hud"><span>🏆 <b id="score">0</b></span><span>🔥 <b id="combo">0</b></span><span>❤️ <b id="lives">3</b></span></div>
+<div id="arena">
+ <div class="line l1"></div><div class="line l2"></div>
+ <div id="pitcher">🐢<div id="pitcherName">Tortank</div></div>
+ <div id="batter">🧢</div><div id="bat"></div><div id="ball"></div><div id="flash"></div>
+</div>
+<div id="question">Appuie sur « Lancer » pour commencer !</div>
+<button id="start" onclick="startGame()">⚾ LANCER</button>
+<div id="choices"></div><div id="msg"></div>
+<div class="small">Choisis le type qui est super efficace contre le Pokémon !</div>
+</div>
+<script>
+const chart={
+Feu:["Eau","Sol","Roche"],Eau:["Plante","Électrik"],Plante:["Feu","Glace","Poison","Insecte","Vol"],
+Électrik:["Sol"],Glace:["Feu","Combat","Roche","Acier"],Combat:["Vol","Psy","Fée"],Poison:["Sol","Psy"],
+Sol:["Eau","Plante","Glace"],Vol:["Électrik","Glace","Roche"],Psy:["Insecte","Spectre","Ténèbres"],
+Insecte:["Feu","Vol","Roche"],Roche:["Eau","Plante","Combat","Sol","Acier"],Spectre:["Spectre","Ténèbres"],
+Dragon:["Glace","Dragon","Fée"],Ténèbres:["Combat","Insecte","Fée"],Acier:["Feu","Combat","Sol"],Fée:["Poison","Acier"],Normal:["Combat"]
+};
+const mons=[
+["Tortank","Eau","🐢"],["Dracaufeu","Feu","🐲"],["Florizarre","Plante","🌺"],["Pikachu","Électrik","⚡"],
+["Onix","Roche","🐍"],["Roucarnage","Vol","🦅"],["Mackogneur","Combat","💪"],["Gardevoir","Psy","✨"],
+["Drattak","Dragon","🐉"],["Mysdibule","Acier","👹"],["Nostenfer","Poison","🦇"],["Givrali","Glace","🦊"]
+];
+const types=Object.keys(chart); let score=0,combo=0,lives=3,active=false,locked=true,timer;
+const $=id=>document.getElementById(id);
+function startGame(){score=0;combo=0;lives=3;update();$("start").style.display="none";next();}
+function next(){
+ if(lives<=0)return;
+ const m=mons[Math.floor(Math.random()*mons.length)], weak=chart[m[1]], correct=weak[Math.floor(Math.random()*weak.length)];
+ $("pitcher").innerHTML=m[2]+'<div id="pitcherName">'+m[0]+'</div>';
+ $("question").textContent=m[2]+" "+m[0]+" lance la balle ! Choisis ton type !";
+ let opts=[correct]; while(opts.length<3){let t=types[Math.floor(Math.random()*types.length)];if(!opts.includes(t))opts.push(t)}
+ opts.sort(()=>Math.random()-.5); $("choices").innerHTML="";
+ opts.forEach(t=>{let b=document.createElement("button");b.className="type";b.textContent=t;b.onclick=()=>hit(t,correct);$("choices").appendChild(b)});
+ active=true;locked=false;$("msg").textContent="";moveBall();
+}
+function moveBall(){
+ let ball=$("ball"), start=window.innerWidth<600?82:78; ball.style.right=start+"%";
+ let began=performance.now(),duration=1900;
+ function step(now){
+  if(locked)return;
+  let p=Math.min(1,(now-began)/duration), r=start-(start-17)*p;
+  ball.style.right=r+"%";
+  if(p<1)requestAnimationFrame(step);else{locked=true;miss("💨 STRIKE ! Trop tard !")}
+ }
+ requestAnimationFrame(step);
+}
+function hit(type,correct){
+ if(locked)return;locked=true;
+ let ok=type===correct; $("choices").querySelectorAll("button").forEach(b=>b.disabled=true);
+ if(ok){
+  combo++;let pts=100*Math.min(combo,5);score+=pts;
+  $("msg").textContent="💥 SUPER EFFICACE ! +"+pts;
+  $("flash").textContent=combo>=3?"🔥 HOME RUN !":"💥 BOUM !";flash();
+  $("bat").animate([{transform:"rotate(-45deg)"},{transform:"rotate(30deg)"},{transform:"rotate(-45deg)"}],{duration:350});
+  $("ball").animate([{transform:"translateX(0) scale(1)"},{transform:"translateX(250px) scale(1.8)"}],{duration:450});
+ }else{combo=0;lives--; $("msg").textContent="😵 Pas très efficace ! STRIKE !"; $("flash").textContent="STRIKE";flash();}
+ update();setTimeout(()=>{if(lives>0)next();else gameOver()},700);
+}
+function miss(txt){combo=0;lives--; $("msg").textContent=txt;update();setTimeout(()=>{if(lives>0)next();else gameOver()},700)}
+function flash(){let f=$("flash");f.animate([{opacity:0,transform:"scale(.5)"},{opacity:1,transform:"scale(1.1)"},{opacity:0,transform:"scale(1.3)"}],{duration:550})}
+function gameOver(){$("question").textContent="🏁 FIN DU MATCH";$("msg").textContent="Score final : "+score+" points";$("choices").innerHTML='<button onclick="location.reload()">🔄 REJOUER</button>';$("start").style.display="none"}
+function update(){$("score").textContent=score;$("combo").textContent=combo;$("lives").textContent=lives}
+</script>
+</body></html>
